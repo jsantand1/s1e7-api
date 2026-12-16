@@ -52,9 +52,69 @@ describe("POST /teapot", () => {
     });
   }
 
-  test("GET /teapot no existe", async () => {
-    const res = await buildApp("engines").inject({ method: "GET", url: "/teapot" });
+});
+
+describe("errores (RFC 9457)", () => {
+  const isStandardError = (res: { headers: Record<string, unknown>; json: () => any }, status: number) => {
+    assert.match(String(res.headers["content-type"]), /^application\/problem\+json/);
+    const body = res.json();
+    assert.equal(body.type, "about:blank");
+    assert.equal(body.status, status);
+    assert.equal(typeof body.title, "string");
+    return body;
+  };
+
+  test("ruta inexistente -> 404", async () => {
+    const res = await buildApp("engines").inject({ method: "GET", url: "/nope?x=1" });
     assert.equal(res.statusCode, 404);
+    const body = isStandardError(res, 404);
+    assert.equal(body.title, "Not Found");
+    assert.equal(body.instance, "/nope");
+  });
+
+  test("método no permitido -> 405 con Allow", async () => {
+    const res = await buildApp("engines").inject({ method: "GET", url: "/teapot" });
+    assert.equal(res.statusCode, 405);
+    assert.equal(res.headers.allow, "POST");
+    isStandardError(res, 405);
+  });
+
+  test("POST /status -> 405 con Allow GET, HEAD", async () => {
+    const res = await buildApp("engines").inject({ method: "POST", url: "/status" });
+    assert.equal(res.statusCode, 405);
+    assert.match(String(res.headers.allow), /GET/);
+  });
+
+  test("405 también con barra final", async () => {
+    const res = await buildApp("engines").inject({ method: "DELETE", url: "/repair-bay/" });
+    assert.equal(res.statusCode, 405);
+  });
+
+  test("error inesperado -> 500 sin exponer detalles", async () => {
+    const app = buildApp("engines");
+    app.get("/boom", async () => {
+      throw new Error("secreto interno");
+    });
+    const res = await app.inject({ method: "GET", url: "/boom" });
+    assert.equal(res.statusCode, 500);
+    const body = isStandardError(res, 500);
+    assert.doesNotMatch(JSON.stringify(body), /secreto interno/);
+  });
+
+  test("error 4xx lanzado por una ruta conserva su código y mensaje", async () => {
+    const app = buildApp("engines");
+    app.get("/bad", async () => {
+      throw Object.assign(new Error("dato inválido"), { statusCode: 400 });
+    });
+    const res = await app.inject({ method: "GET", url: "/bad" });
+    assert.equal(res.statusCode, 400);
+    assert.equal(isStandardError(res, 400).detail, "dato inválido");
+  });
+
+  test("el 418 de /teapot NO usa el formato de error", async () => {
+    const res = await buildApp("engines").inject({ method: "POST", url: "/teapot" });
+    assert.equal(res.statusCode, 418);
+    assert.match(String(res.headers["content-type"]), /^application\/json/);
   });
 });
 
@@ -62,11 +122,6 @@ describe("robustez", () => {
   test("tolera la barra final", async () => {
     const res = await buildApp("engines").inject({ method: "GET", url: "/status/" });
     assert.equal(res.statusCode, 200);
-  });
-
-  test("ruta inexistente -> 404", async () => {
-    const res = await buildApp("engines").inject({ method: "GET", url: "/nope" });
-    assert.equal(res.statusCode, 404);
   });
 
   test("respuestas estables entre llamadas", async () => {

@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import { registerErrorHandlers } from "./errors.ts";
 import { shipRoutes, teapotRoutes } from "./routes.ts";
 import type { ShipSystem } from "./systems.ts";
 
@@ -12,6 +13,9 @@ import type { ShipSystem } from "./systems.ts";
 export function buildApp(damaged: ShipSystem, opts: { logger?: boolean } = {}): FastifyInstance {
   // ignoreTrailingSlash: "/status/" también responde, por si el robot añade la barra final.
   const app = Fastify({ logger: opts.logger ?? false, routerOptions: { ignoreTrailingSlash: true } });
+
+  // Antes de las rutas: el hook onRoute debe ver cada ruta que se registre.
+  registerErrorHandlers(app);
 
   app.register(shipRoutes(damaged));
   app.register(teapotRoutes);
