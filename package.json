@@ -1,0 +1,25 @@
+{
+  "name": "s1e7-api",
+  "version": "1.0.0",
+  "description": "Alt Score s1e7 — API de auxilio para el robot de reparación (Fastify + TypeScript)",
+  "type": "module",
+  "main": "dist/src/server.js",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node dist/src/server.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "license": "ISC",
+  "dependencies": {
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

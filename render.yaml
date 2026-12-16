@@ -1,0 +1,15 @@
+# Blueprint de Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: s1e7-api
+    runtime: node
+    plan: free
+    # --include=dev: tsc y @types/node son devDependencies y hacen falta para compilar.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /status
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DAMAGED_SYSTEM
+        value: engines
