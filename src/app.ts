@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { registerErrorHandlers } from "./errors.ts";
+import { phaseChangeRoutes } from "./phase-change.ts";
 import { shipRoutes, teapotRoutes } from "./routes.ts";
 import type { ShipSystem } from "./systems.ts";
 
@@ -19,6 +20,7 @@ export function buildApp(damaged: ShipSystem, opts: { logger?: boolean } = {}): 
 
   app.register(shipRoutes(damaged));
   app.register(teapotRoutes);
+  app.register(phaseChangeRoutes); // reto s1e9
 
   return app;
 }
