@@ -9,7 +9,10 @@ import { httpError, sendError } from "./errors.ts";
  *   T = 30 °C    0.05        0.00105             30.00
  *   Crítico     10           0.0035               0.0035
  *
- * El robot solo consulta T > 30 °C, es decir, presiones entre 0.05 y 10 MPa.
+ * El robot solo consulta T > 30 °C (estricto), es decir, presiones 0.05 < P ≤ 10 MPa:
+ *  - P = 0.05 corresponde a T = 30 °C, que NO está incluido.
+ *  - P = 10 es el punto crítico (T = 500 °C), donde termina la curva de saturación;
+ *    por encima no hay saturación (fluido supercrítico).
  */
 export const SATURATION = {
   low: { pressure: 0.05, liquid: 0.00105, vapor: 30.0 },
@@ -21,8 +24,9 @@ export interface SpecificVolumes {
   specific_volume_vapor: number;
 }
 
+/** 0.05 < P ≤ 10: el límite inferior es exclusivo porque el reto dice T > 30 °C. */
 export const inSaturationRange = (pressure: number) =>
-  pressure >= SATURATION.low.pressure && pressure <= SATURATION.critical.pressure;
+  pressure > SATURATION.low.pressure && pressure <= SATURATION.critical.pressure;
 
 /**
  * Interpolación lineal entre el punto a 30 °C y el punto crítico.
@@ -63,7 +67,7 @@ export const phaseChangeRoutes: FastifyPluginAsync = async (app) => {
           reply,
           httpError(
             400,
-            `pressure debe estar entre ${SATURATION.low.pressure} y ${SATURATION.critical.pressure} MPa (recibido: ${pressure})`,
+            `pressure debe cumplir ${SATURATION.low.pressure} < pressure ≤ ${SATURATION.critical.pressure} MPa (recibido: ${pressure})`,
             "/phase-change-diagram",
           ),
         );

@@ -69,13 +69,19 @@ describe("GET /phase-change-diagram", () => {
     });
   }
 
-  for (const p of ["0.01", "10.5", "-1"]) {
+  // 0.05 = 30 °C: excluido porque el reto dice T > 30 °C (estricto).
+  for (const p of ["0.05", "0.01", "10.5", "-1"]) {
     test(`fuera de rango (pressure=${p}) -> 400`, async () => {
       const res = await app().inject({ method: "GET", url: `/phase-change-diagram?pressure=${p}` });
       assert.equal(res.statusCode, 400);
-      assert.match(res.json().detail, /entre 0.05 y 10 MPa/);
+      assert.match(res.json().detail, /0\.05 < pressure ≤ 10 MPa/);
     });
   }
+
+  test("justo por encima de 0.05 sí es válido", async () => {
+    const res = await app().inject({ method: "GET", url: "/phase-change-diagram?pressure=0.0500001" });
+    assert.equal(res.statusCode, 200);
+  });
 
   test("las rutas del reto s1e7 siguen funcionando", async () => {
     const a = app();
